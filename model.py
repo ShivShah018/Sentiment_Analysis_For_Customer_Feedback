@@ -1,105 +1,42 @@
-import pandas as pd
-import numpy as np
+"""
+Model Training and Evaluation Pipeline for Sentiment Analysis.
+
+This module loads the preprocessed customer feedback dataset, executes text cleaning
+and TF-IDF feature extraction, trains a balanced Logistic Regression classifier,
+evaluates model performance on a stratified test set, and serializes artifacts.
+"""
+
+import os
 import re
-import nltk
 import joblib
+import nltk
+import pandas as pd
 from nltk.corpus import stopwords
 from nltk.tokenize import word_tokenize
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, classification_report
+from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 
-# download nltk data
+# Download required NLTK resources
 nltk.download('punkt', quiet=True)
 nltk.download('stopwords', quiet=True)
 nltk.download('punkt_tab', quiet=True)
 
-# sample data - took some time to collect these
-positive_texts = [
-    "This product is amazing, I love it!",
-    "Great quality and fast shipping!",
-    "Exceeded my expectations, highly recommend!",
-    "Customer service was very helpful and friendly.",
-    "Fantastic value for the price paid!",
-    "Perfect gift for my friend, she loved it.",
-    "Best thing I have purchased this year!",
-    "Outstanding service and quality products!",
-    "Love the design and functionality!",
-    "Highly satisfied with my purchase!",
-    "Will definitely order again, great experience!",
-    "Amazing customer support team!",
-    "Excellent product, arrived quickly!",
-    "Five stars, highly recommended!",
-    "Very happy with this purchase!",
-    "Super fast delivery, product works great!",
-    "Best online shopping experience ever!",
-    "Love it! Will buy more for friends!",
-]
 
-negative_texts = [
-    "Terrible experience, very disappointed.",
-    "Worst purchase ever, totally waste of money.",
-    "Product broke after one day, awful quality.",
-    "Never buying from this company again.",
-    "Complete garbage, do not buy this.",
-    "Arrived damaged and customer support ignored me.",
-    "Does not work as advertised, very misleading.",
-    "Product is defective, requesting a refund.",
-    "Terrible, the item looks nothing like the picture.",
-    "Waste of time and money, very poor quality.",
-    "Product stopped working after a week.",
-    "Not worth the price, very disappointed.",
-    "Item was missing parts, very frustrating.",
-    "Product quality has gone downhill recently.",
-    "Poor packaging, item arrived broken.",
-    "Misleading description, product is cheaply made.",
-    "Defective product, no response from seller.",
-    "Terrible quality, fell apart immediately.",
-]
+def preprocess_text(text: str) -> str:
+    """
+    Clean and normalize input feedback text.
 
-neutral_texts = [
-    "The product is okay, nothing special.",
-    "Average quality, meets basic expectations.",
-    "It works as described, no complaints.",
-    "Standard product, does the job.",
-    "It is fine for the price.",
-    "Not bad, not great either.",
-    "Meets my needs, nothing more nothing less.",
-    "Decent product for everyday use.",
-    "It is an okay product overall.",
-    "Average experience, nothing memorable.",
-    "Product works but could be better.",
-    "It does what it is supposed to do.",
-    "Fair quality for the price point.",
-    "The product is acceptable.",
-    "Neither impressed nor disappointed.",
-    "It is a standard product, nothing unique.",
-    "Works fine, no issues so far.",
-    "The item is adequate for its purpose.",
-    "Basic product, meets minimum requirements.",
-    "It is decent but not outstanding.",
-    "The product is satisfactory.",
-    "Average build quality and performance.",
-    "It is an ordinary product.",
-    "Middle of the road quality.",
-    "The product is passable.",
-]
+    Args:
+        text (str): Raw feedback text string.
 
-texts = positive_texts + negative_texts + neutral_texts
-sentiments = (['positive'] * len(positive_texts) + 
-              ['negative'] * len(negative_texts) + 
-              ['neutral'] * len(neutral_texts))
-
-print(f"Texts: {len(texts)}, Sentiments: {len(sentiments)}")
-
-# create dataframe
-data = {'text': texts, 'sentiment': sentiments}
-df = pd.DataFrame(data)
-
-# text preprocessing
-def preprocess_text(text):
+    Returns:
+        str: Lowercased, noise-stripped, tokenized, and stopword-filtered string.
+    """
+    if not isinstance(text, str):
+        return ""
     text = text.lower()
     text = re.sub(r'[^a-zA-Z\s]', '', text)
     tokens = word_tokenize(text)
@@ -107,35 +44,73 @@ def preprocess_text(text):
     tokens = [t for t in tokens if t not in stop_words]
     return ' '.join(tokens)
 
-df['cleaned_text'] = df['text'].apply(preprocess_text)
 
-# split data
-X_train, X_test, y_train, y_test = train_test_split(
-    df['cleaned_text'], df['sentiment'], test_size=0.15, random_state=42
-)
+def train_and_evaluate():
+    """Execute the end-to-end model training, evaluation, and saving pipeline."""
+    dataset_path = 'data/sentiment_dataset.csv'
+    if not os.path.exists(dataset_path):
+        raise FileNotFoundError(
+            f"Dataset not found at '{dataset_path}'. Please run download_data.py first."
+        )
 
-# build pipeline - tfidf + logistic regression
-pipeline = Pipeline([
-    ('tfidf', TfidfVectorizer(max_features=10000, ngram_range=(1, 3), sublinear_tf=True)),
-    ('classifier', LogisticRegression(max_iter=2000, random_state=42, class_weight='balanced'))
-])
+    print("Loading customer feedback dataset...")
+    df = pd.read_csv(dataset_path)
+    print(f"Loaded {len(df)} samples.")
+    print("Sentiment distribution:\n", df['sentiment'].value_counts())
 
-# train
-pipeline.fit(X_train, y_train)
+    print("\nPreprocessing text feedback...")
+    df['cleaned_text'] = df['text'].apply(preprocess_text)
 
-# evaluate
-y_pred = pipeline.predict(X_test)
-accuracy = accuracy_score(y_test, y_pred)
-print(f"Model Accuracy: {accuracy:.2f}")
-print("\nClassification Report:")
-print(classification_report(y_test, y_pred))
+    # Prune any empty rows after cleaning
+    df = df[df['cleaned_text'].str.strip().astype(bool)].reset_index(drop=True)
+    print(f"Dataset size post-cleaning: {len(df)} samples.")
 
-# save model
-joblib.dump(pipeline, 'models/sentiment_model.pkl')
-joblib.dump(df, 'data/processed_data.pkl')
-print("Model and data saved successfully!")
+    # Stratified 85/15 train-test split
+    X_train, X_test, y_train, y_test = train_test_split(
+        df['cleaned_text'],
+        df['sentiment'],
+        test_size=0.15,
+        random_state=42,
+        stratify=df['sentiment']
+    )
+    print(f"Train samples: {len(X_train)} | Test samples: {len(X_test)}")
 
-def predict_sentiment(text):
+    # Construct sublinear TF-IDF + balanced Logistic Regression pipeline
+    pipeline = Pipeline([
+        ('tfidf', TfidfVectorizer(max_features=10000, ngram_range=(1, 3), sublinear_tf=True)),
+        ('classifier', LogisticRegression(max_iter=2000, random_state=42, class_weight='balanced'))
+    ])
+
+    print("\nTraining Logistic Regression model...")
+    pipeline.fit(X_train, y_train)
+
+    # Evaluate model performance
+    y_pred = pipeline.predict(X_test)
+    accuracy = accuracy_score(y_test, y_pred)
+    print(f"\nModel Accuracy: {accuracy:.4f} ({accuracy * 100:.2f}%)")
+    print("\nDetailed Classification Report:")
+    print(classification_report(y_test, y_pred))
+
+    # Save artifacts
+    os.makedirs('models', exist_ok=True)
+    os.makedirs('data', exist_ok=True)
+    joblib.dump(pipeline, 'models/sentiment_model.pkl')
+    joblib.dump(df, 'data/processed_data.pkl')
+    print("Model pipeline and processed dataset saved successfully!")
+    return pipeline
+
+
+def predict_sentiment(pipeline, text: str) -> dict:
+    """
+    Predict sentiment class and confidence probabilities for input text.
+
+    Args:
+        pipeline: Trained scikit-learn Pipeline object.
+        text (str): Input text string.
+
+    Returns:
+        dict: Sentiment label, confidence score, and probability dictionary.
+    """
     cleaned = preprocess_text(text)
     prediction = pipeline.predict([cleaned])[0]
     probabilities = pipeline.predict_proba([cleaned])[0]
@@ -145,18 +120,20 @@ def predict_sentiment(text):
         'probabilities': dict(zip(pipeline.classes_, probabilities.tolist()))
     }
 
-# test it out
+
 if __name__ == "__main__":
-    test_texts = [
-        "This is the best product ever!",
-        "I hate this, worst experience.",
-        "It is an okay product, nothing special.",
-        "Pretty good, met my expectations.",
-        "Terrible quality, do not buy.",
-        "Average product, does the job."
+    trained_pipeline = train_and_evaluate()
+
+    # Demonstration predictions
+    sample_feedbacks = [
+        "This product exceeded all my expectations, absolutely incredible quality!",
+        "Complete waste of money, poor customer support and broken parts.",
+        "It is an okay product, met my basic expectations nothing special.",
+        "Fast shipping and nice packaging, very satisfied.",
+        "Terrible experience, would not recommend to anyone."
     ]
-    print("\n--- Test Predictions ---")
-    for text in test_texts:
-        result = predict_sentiment(text)
-        print(f"Text: {text}")
-        print(f"Sentiment: {result['sentiment']} (Confidence: {result['confidence']:.2f})\n")
+    print("\n--- Demonstration Inference ---")
+    for sample in sample_feedbacks:
+        res = predict_sentiment(trained_pipeline, sample)
+        print(f"Input: \"{sample}\"")
+        print(f"Prediction: {res['sentiment'].upper()} (Confidence: {res['confidence']:.2%})\n")
