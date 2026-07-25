@@ -215,7 +215,7 @@ Sentiment_Analysis_For_Customer_Feedback/
 
 ```bash
 # Clone the repository
-git clone https://github.com/YOUR_USERNAME/Sentiment_Analysis_For_Customer_Feedback.git
+git clone https://github.com/ShivShah018/Sentiment_Analysis_For_Customer_Feedback.git
 cd Sentiment_Analysis_For_Customer_Feedback
 
 # Create virtual environment (recommended)
