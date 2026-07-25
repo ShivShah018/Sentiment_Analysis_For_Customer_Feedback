@@ -1,6 +1,12 @@
 # Sentiment Analysis for Customer Feedback
 
-A end-to-end Machine Learning and Natural Language Processing (NLP) system that automatically analyzes customer feedback and classifies text sentiment into three distinct classes (**Positive**, **Negative**, and **Neutral**). The project features a robust NLP pipeline, feature engineering via TF-IDF vectorization, model benchmarking, and an interactive web dashboard built with Streamlit.
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-1.2%2B-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white)
+![NLTK](https://img.shields.io/badge/NLTK-3.8%2B-150458?style=for-the-badge)
+![Streamlit](https://img.shields.io/badge/Streamlit-1.20%2B-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
+
+A production-grade Machine Learning and Natural Language Processing (NLP) system that automatically analyzes customer feedback and classifies text sentiment into three distinct classes (**Positive**, **Negative**, and **Neutral**). The project features an end-to-end NLP pipeline, sublinear TF-IDF vectorization, model benchmarking, and an interactive web dashboard built with Streamlit.
 
 ---
 
@@ -9,7 +15,7 @@ A end-to-end Machine Learning and Natural Language Processing (NLP) system that 
 Understanding customer feedback at scale is vital for modern businesses to improve products, customer experience, and retention. This project delivers a production-quality sentiment classification system designed to process raw feedback text, execute linguistic preprocessing, extract n-gram TF-IDF representations, and predict sentiment probabilities in real-time.
 
 Key highlights of this implementation:
-- **Real-World Dataset**: Built from 5,438 curated feedback samples with scientifically derived sentiment labels.
+- **Real-World Dataset**: Built from 5,438 curated feedback samples with scientifically derived sentiment labels via VADER thresholding.
 - **Robust NLP Pipeline**: Includes text normalization, punctuation stripping, word tokenization, and stop-word filtering using NLTK.
 - **Feature Engineering**: Advanced sublinear TF-IDF vectorization capturing unigrams, bigrams, and trigrams up to 10,000 features.
 - **Balanced Machine Learning Classifier**: Logistic Regression with balanced class weights achieving **~85% overall test accuracy**.
@@ -27,7 +33,7 @@ Key highlights of this implementation:
   - **Analyze Tab**: Live sentiment inference with confidence metrics and probability charts.
   - **Visualizations Tab**: Dataset breakdown (Pie & Bar charts), interactive data tables, and sentiment-specific word clouds.
   - **History Tab**: Session-based prediction logging with downloadable analytics.
-  - **Model Comparison Tab**: On-demand retraining and side-by-side accuracy benchmarking across algorithms.
+  - **Model Benchmarks Tab**: On-demand retraining and side-by-side accuracy benchmarking across algorithms.
 - **Model Persistence**: Serialized model artifacts (`.pkl`) for instant production inference without retraining.
 
 ---
@@ -36,7 +42,7 @@ Key highlights of this implementation:
 
 | Domain | Technology / Library | Purpose |
 |---|---|---|
-| **Language** | Python 3.14+ | Core programming environment |
+| **Language** | Python 3.10+ | Core programming environment |
 | **NLP & Preprocessing** | NLTK (Tokenizer, Stopwords, VADER) | Text tokenization, stop-word removal, sentiment thresholding |
 | **Machine Learning** | scikit-learn | TF-IDF vectorization, Logistic Regression, LinearSVC, Naive Bayes |
 | **Data Manipulation** | Pandas, NumPy | Data cleaning, filtering, matrix operations |
@@ -248,6 +254,14 @@ Open your browser at `http://localhost:8501`.
 
 ---
 
+## ⚠️ Limitations
+
+1. **Bag-of-Words Limitation**: TF-IDF ignores word order and syntactic negation context (e.g., `"not good at all"`).
+2. **Domain Shift**: Trained on movie reviews; domain-specific feedback (e.g. medical, technical, or financial jargon) may require fine-tuning.
+3. **Imbalanced Neutral Class**: The neutral class contains 1,438 samples vs 2,000 each for positive and negative due to strict VADER score filtering.
+
+---
+
 ## 🔮 Future Improvements
 
 1. **Domain-Specific Fine-Tuning**: Collect actual e-commerce customer reviews (e.g., Amazon, Yelp) to adapt to commercial domains.
@@ -266,8 +280,8 @@ Open your browser at `http://localhost:8501`.
 
 ---
 
-## 👤 Author & License
+## 👤 Author & Contact
 
 - **Author**: Shivam Shah ([shivamshah200408@gmail.com](mailto:shivamshah200408@gmail.com))
-- **Target Portfolio**: Machine Learning Engineering / HyperVerge Internship Application
+- **Target Applications**: Machine Learning Engineer / Internship Applications (HyperVerge)
 - **License**: Released under the [MIT License](LICENSE).
